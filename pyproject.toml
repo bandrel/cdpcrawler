@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cdpcrawler"
+version = "2.0.0"
+description = "Crawl a network via CDP over SSH/Telnet and produce inventory + neighbor graphs."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [{ name = "cdpcrawler contributors" }]
+dependencies = [
+    "netmiko>=4.3,<5",
+    "openpyxl>=3.1,<4",
+]
+
+[project.optional-dependencies]
+graph = ["pydot>=2.0,<3"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "pre-commit>=3",
+]
+
+[project.scripts]
+cdpscanner = "cdpcrawler.cli:main"
+cdpcrawler-graph = "cdpcrawler.graph:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["cdpcrawler"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["B008", "SIM105"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

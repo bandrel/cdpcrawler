@@ -1,4 +1,5 @@
-*.xlsx
-~*
-*.txt
-*.png
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+output.xlsx
