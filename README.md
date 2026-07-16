@@ -5,7 +5,7 @@ and produce an inventory spreadsheet and optional neighbor graph.
 
 ## Install
 
-Requires Python **>= 3.9**. This project uses [uv](https://docs.astral.sh/uv/) for
+Requires Python **>= 3.10**. This project uses [uv](https://docs.astral.sh/uv/) for
 dependency management.
 
 ```sh
@@ -94,8 +94,14 @@ Locked exact versions live in `uv.lock` (committed).
 uv sync --all-extras
 uv run pre-commit install
 uv run ruff check .
+uv run bandit -r cdpcrawler -c pyproject.toml
+uv run uv-secure uv.lock
 uv run pytest
 ```
 
-CI runs `ruff check`, `ruff format --check`, and `pytest` on Python 3.9 – 3.12 via
-[`astral-sh/setup-uv`](https://github.com/astral-sh/setup-uv).
+CI runs, on Python 3.10 – 3.13 via [`astral-sh/setup-uv`](https://github.com/astral-sh/setup-uv):
+
+- `ruff check` + `ruff format --check` (lint, incl. bandit-equivalent `S` ruleset)
+- `bandit -r cdpcrawler` (SAST)
+- `uv-secure uv.lock` (CVE scan against locked deps)
+- `pytest`

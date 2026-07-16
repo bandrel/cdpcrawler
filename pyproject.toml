@@ -8,7 +8,7 @@ version = "2.0.0"
 description = "Crawl a network via CDP over SSH/Telnet and produce inventory + neighbor graphs."
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "cdpcrawler contributors" }]
 dependencies = [
     "netmiko>=4.3,<5",
@@ -21,6 +21,8 @@ dev = [
     "pytest>=8",
     "ruff>=0.6",
     "pre-commit>=3",
+    "bandit>=1.7",
+    "uv-secure>=0.5",
 ]
 
 [project.scripts]
@@ -30,16 +32,36 @@ cdpcrawler-graph = "cdpcrawler.graph:main"
 [tool.hatch.build.targets.wheel]
 packages = ["cdpcrawler"]
 
+[tool.uv]
+# Pin transitive deps up to CVE-fixed versions. Netmiko allows a wide range;
+# these constraints ensure we don't resolve down to a known-vulnerable version.
+constraint-dependencies = [
+    "click>=8.3.3",   # PYSEC-2026-2132
+    "msgpack>=1.2.1", # GHSA-6v7p-g79w-8964
+]
+
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "SIM"]
-ignore = ["B008", "SIM105"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "S"]
+ignore = ["B008", "SIM105", "S101"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["B", "SIM"]
+"tests/*" = ["B", "SIM", "S"]
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]
+
+[tool.uv-secure]
+# Don't scan the `uv` binary itself — that's user-managed, not project-owned.
+check_uv_tool = false
+
+[tool.uv-secure.vulnerability_criteria]
+# Ignore unfixed upstream CVEs (e.g. current paramiko advisories) so the
+# build isn't perpetually red on things we can't act on.
+ignore_unfixed = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

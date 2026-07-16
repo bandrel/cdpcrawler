@@ -38,7 +38,6 @@ def _build_device(host: str, config: ScanConfig, mode: str) -> dict[str, Any]:
         "username": config.username,
         "password": config.password,
         "port": port,
-        "secret": "",
         "verbose": False,
     }
     if mode == "SSH" and config.strict_host_keys:
@@ -77,8 +76,8 @@ def _connect_and_gather(
     finally:
         try:
             conn.disconnect()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            log.debug("disconnect() from %s raised %s", host, type(exc).__name__)
 
 
 class Scanner:
