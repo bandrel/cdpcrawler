@@ -1,45 +1,101 @@
-[![Build Status](https://travis-ci.org/bandrel/cdpcrawler.svg?branch=master)](https://travis-ci.org/bandrel/cdpcrawler)
 # cdpcrawler
 
-Script uses ssh and telnet to crawl a network and display cdp neighbor information.  This information is parsed and the neighbors are connected to and so on.
+Crawl a network via CDP (Cisco Discovery Protocol) over SSH — with optional Telnet fallback —
+and produce an inventory spreadsheet and optional neighbor graph.
 
+## Install
+
+Requires Python **>= 3.9**. This project uses [uv](https://docs.astral.sh/uv/) for
+dependency management.
+
+```sh
+# Install uv (macOS / Linux)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Sync the project (creates .venv, installs runtime + dev + graph extras)
+uv sync --all-extras
 ```
-Usage: cdpscanner.py [Options]
-  Note: All options are optional.  User is prompted or defaults are used.
-  -h or --help:  This help screen
-  -i or --inputfile: specifies a file containing hosts to connect to.
-  -u or --username: specifies a username to use
-  -p or --password: Specifies the password to use
-  -v or --verbose: Enables verbose output
-  -t or --telnet:  Enables fallback to telnet
-  -o or --output:  Prints the inventory of all of the devices at the end
-  -H or --hosts:  specifies hosts via comma seperated values
-  -T or --threads:  specifices the number of threads (defaults to 8)
-  -g or --graph:  enables graphing of the network and specifices the output file
+
+Two console entry points are exposed after sync:
+
+- `cdpscanner` — the crawler
+- `cdpcrawler-graph` — render a PNG from an xlsx workbook produced by `cdpscanner`
+
+Run them with `uv run`:
+
+```sh
+uv run cdpscanner --help
+uv run cdpcrawler-graph scan.xlsx scan.png
 ```
 
-## Project dependancies:
+Or activate the venv the usual way:
 
-### netmiko 
-* https://github.com/ktbyers/netmiko
-* `pip install netmiko`
+```sh
+source .venv/bin/activate
+cdpscanner --help
+```
 
-### openpyxl 
-* https://openpyxl.readthedocs.io/en/default/#
-* `pip install openpyxl`
+If you'd rather use plain pip: `pip install '.[graph]'` still works — the project is a
+standard PEP 621 package with a hatchling backend; uv is not required.
 
-## Graphing function also requires
+## Usage
 
-### pydot 
-* https://pypi.python.org/pypi/pydot
-* `pip install pydot`
+```sh
+uv run cdpscanner --help
+```
 
-### Graphviz
-* http://www.graphviz.org/Download.php
+Common examples:
 
+```sh
+# Seed from a file (one host per line, # starts a comment)
+uv run cdpscanner -i hosts.txt -u admin --strict-host-keys -o scan.xlsx
 
+# Seed from CLI, enable telnet fallback (WARNING: cleartext)
+uv run cdpscanner -H 10.0.0.1,10.0.0.2 -u admin -t
 
+# Exclude a subnet + a single host
+uv run cdpscanner -H 10.0.0.1 -e 10.0.0.0/24,192.168.1.5
 
+# Read password from an env var instead of prompting
+CDP_PW='...' uv run cdpscanner -H 10.0.0.1 -u admin --password-from-env CDP_PW
 
+# Also emit CSV or JSON
+uv run cdpscanner -H 10.0.0.1 --format json -o scan.xlsx
 
+# Render a PNG at the end
+uv run cdpscanner -H 10.0.0.1 -o scan.xlsx -g scan.png
+```
 
+## Security notes
+
+- **Passwords via argv (`-p`) are not supported** — they leak to `ps`, shell history, and
+  EDR argv capture. Use `--password-from-env`, `--password-file`, or the interactive prompt.
+- **Host-key verification** is off by default (netmiko TOFU/auto-add) for parity with prior
+  behavior. Pass `--strict-host-keys` to require verification.
+- **Telnet fallback** sends credentials in cleartext and is off by default. `-t` enables it
+  and prints a warning at startup. It is **not** attempted on SSH authentication failures
+  (to avoid account lockouts) — only on timeouts/connection refused.
+- **Excel formula injection** — remote-supplied hostnames that begin with `= + - @` are
+  prefixed with a `'` before being written to xlsx.
+
+## Dependencies
+
+Runtime:
+- [netmiko](https://github.com/ktbyers/netmiko) — SSH/Telnet client
+- [openpyxl](https://openpyxl.readthedocs.io/) — xlsx output
+- [pydot](https://pypi.org/project/pydot/) + system [graphviz](https://graphviz.org/) —
+  optional graph rendering (install via `uv sync --extra graph`)
+
+Locked exact versions live in `uv.lock` (committed).
+
+## Development
+
+```sh
+uv sync --all-extras
+uv run pre-commit install
+uv run ruff check .
+uv run pytest
+```
+
+CI runs `ruff check`, `ruff format --check`, and `pytest` on Python 3.9 – 3.12 via
+[`astral-sh/setup-uv`](https://github.com/astral-sh/setup-uv).
